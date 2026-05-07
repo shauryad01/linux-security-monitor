@@ -95,6 +95,79 @@ func getInstalledPackages() []Package {
 }
 
 
+
+ func checkUFWStatus() CISCheck{
+ 	cmd:=exec.Command(
+ 		
+ 		"ufw",
+ 		"status",
+ 	)
+ 	output, err := cmd.Output()
+ 
+ 	if err!=nil{
+ 		return CISCheck{
+ 			Name:"UFW Running",
+ 			Status:"FAIL",
+ 			Evidence:"Could Not Check UFW status",
+ 		}
+ 	}
+ 
+ 	content := string(output)
+ 
+	if strings.Contains(content, "Status: active"){
+ 		return CISCheck{
+ 			
+ 			Name:"UFW Running",
+ 			Status:"PASS",
+ 			Evidence:"UFW service active",
+ 		}
+ 	}
+ 
+ 		return CISCheck{
+ 			
+ 			Name:"UFW Running",
+ 			Status:"FAIl",
+ 			Evidence:"UFW service inactive",
+		}	
+ }
+
+
+ func checkAuditdStatus() CISCheck{
+ 	cmd:=exec.Command(
+ 		"systemctl",
+ 		"is-active",
+ 		"auditd",
+ 	)
+ 	output, err := cmd.Output()
+ 
+ 	if err!=nil{
+ 		return CISCheck{
+ 			Name:"Auditd Running",
+ 			Status:"FAIL",
+ 			Evidence:"Could Not Check Auditd",
+ 		}
+ 	}
+ 
+ 	content := strings.TrimSpace(string(output))
+ 
+ 	if content == "active"{
+ 		return CISCheck{
+ 			
+ 			Name:"Auditd Running",
+ 			Status:"PASS",
+ 			Evidence:"auditd service active",
+ 		}
+ 	}
+ 
+ 		return CISCheck{
+ 			
+ 			Name:"Auditd Running",
+ 			Status:"FAIl",
+ 			Evidence:"auditd service inactive",
+		}	
+ }
+
+
 func main(){
 	hostname, _ := os.Hostname()
 
@@ -114,11 +187,15 @@ func main(){
 		packages[i].Version,)
 	}
 
-	sshCheck:=checkSSHRootLogin()
-
-	fmt.Println("\nCIS Check: ")
+	checks:=[]CISCheck{
+		checkSSHRootLogin(),
+		checkUFWStatus(),
+		checkAuditdStatus(),
+	}
+	for _,check := range checks{
 	fmt.Printf(
-		"Check: %s | Status: %s | Evidence: %s",
-		sshCheck.Name, sshCheck.Status, sshCheck.Evidence,
-	)
-}
+		"Check: %s | Status: %s | Evidence: %s\n",
+	check.Name, check.Status, check.Evidence,
+
+	)}
+	}
