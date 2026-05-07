@@ -266,4 +266,6 @@ func main(){
 	}
 	fmt.Println("\nJSON OUTPUT:")
 	fmt.Println(string(jsonData))
+
+	sendDataToBackend(jsonData)
 }
