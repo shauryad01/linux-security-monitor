@@ -23,6 +23,39 @@ type Package struct {
 	Status string
 }
 
+type CISCheck struct{
+	Name string
+	Status string
+	Evidence string
+}
+
+func checkSSHRootLogin() CISCheck{
+	data,err:=os.ReadFile("/etc/ssh/sshd_config")
+
+	if err!=nil{
+		return CISCheck{
+			Name: "SSH Root Login Disabled",
+			Status: "FAIL",
+			Evidence: "Could Not Read sshd_config",
+		}
+	}
+	content:=string(data)
+	if strings.Contains(content, "PermitRootLogin no"){
+		return CISCheck{
+			Name: "SSH Root Login Disabled",
+			Status: "PASS",
+			Evidence: "PermitRootLogin no found",
+		}
+	}
+
+	return CISCheck{
+		Name: "SSH Root Login Disabled",
+		Status: "FAIL",
+		Evidence: "Root Login may be enabled",
+	}
+}
+
+
 
 func getInstalledPackages() []Package {
 	cmd:=exec.Command("dpkg","-l")
@@ -78,7 +111,14 @@ func main(){
 	for i:=0;i<10&&i<len(packages);i++{
 		fmt.Printf("Name: %s | Version: %s\n",
 		packages[i].Name,
-		packages[i].Version,
-	)
+		packages[i].Version,)
 	}
+
+	sshCheck:=checkSSHRootLogin()
+
+	fmt.Println("\nCIS Check: ")
+	fmt.Printf(
+		"Check: %s | Status: %s | Evidence: %s",
+		sshCheck.Name, sshCheck.Status, sshCheck.Evidence,
+	)
 }
