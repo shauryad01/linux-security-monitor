@@ -1,6 +1,7 @@
 package main
 
 import (
+	"encoding/json"
 	"fmt"
 	"os"
 	"os/exec"
@@ -27,6 +28,13 @@ type CISCheck struct{
 	Name string
 	Status string
 	Evidence string
+}
+
+type HostData struct{
+	Hostname string
+	OSInfo string
+	Packages []Package
+	Checks []CISCheck
 }
 
 func checkSSHRootLogin() CISCheck{
@@ -96,77 +104,93 @@ func getInstalledPackages() []Package {
 
 
 
- func checkUFWStatus() CISCheck{
- 	cmd:=exec.Command(
- 		
- 		"ufw",
- 		"status",
- 	)
- 	output, err := cmd.Output()
- 
- 	if err!=nil{
- 		return CISCheck{
- 			Name:"UFW Running",
- 			Status:"FAIL",
- 			Evidence:"Could Not Check UFW status",
- 		}
- 	}
- 
- 	content := string(output)
- 
-	if strings.Contains(content, "Status: active"){
- 		return CISCheck{
- 			
- 			Name:"UFW Running",
- 			Status:"PASS",
- 			Evidence:"UFW service active",
- 		}
- 	}
- 
- 		return CISCheck{
- 			
- 			Name:"UFW Running",
- 			Status:"FAIl",
- 			Evidence:"UFW service inactive",
-		}	
- }
+func checkUFWStatus() CISCheck {
 
+	cmd := exec.Command(
+		"/usr/sbin/ufw",
+		"status",
+	)
 
- func checkAuditdStatus() CISCheck{
- 	cmd:=exec.Command(
- 		"systemctl",
- 		"is-active",
- 		"auditd",
- 	)
- 	output, err := cmd.Output()
- 
- 	if err!=nil{
- 		return CISCheck{
- 			Name:"Auditd Running",
- 			Status:"FAIL",
- 			Evidence:"Could Not Check Auditd",
- 		}
- 	}
- 
- 	content := strings.TrimSpace(string(output))
- 
- 	if content == "active"{
- 		return CISCheck{
- 			
- 			Name:"Auditd Running",
- 			Status:"PASS",
- 			Evidence:"auditd service active",
- 		}
- 	}
- 
- 		return CISCheck{
- 			
- 			Name:"Auditd Running",
- 			Status:"FAIl",
- 			Evidence:"auditd service inactive",
-		}	
- }
+	output, err := cmd.CombinedOutput()
 
+	content := strings.TrimSpace(string(output))
+
+	if err != nil {
+
+		return CISCheck{
+			Name:   "UFW Running",
+			Status: "FAIL",
+			Evidence: fmt.Sprintf(
+				"Error checking UFW: %s",
+				content,
+			),
+		}
+	}
+
+	if strings.Contains(content, "Status: active") {
+
+		return CISCheck{
+			Name:     "UFW Running",
+			Status:   "PASS",
+			Evidence: "UFW is active",
+		}
+	}
+
+	return CISCheck{
+		Name:     "UFW Running",
+		Status:   "FAIL",
+		Evidence: "UFW is inactive",
+	}
+}
+
+func checkAuditdStatus() CISCheck {
+
+	cmd := exec.Command(
+		"systemctl",
+		"is-active",
+		"auditd",
+	)
+
+	output, err := cmd.CombinedOutput()
+
+	content := strings.TrimSpace(string(output))
+
+	if err != nil {
+
+		if strings.Contains(content, "could not be found") {
+
+			return CISCheck{
+				Name:     "Auditd Running",
+				Status:   "FAIL",
+				Evidence: "auditd is not installed",
+			}
+		}
+
+		return CISCheck{
+			Name:   "Auditd Running",
+			Status: "FAIL",
+			Evidence: fmt.Sprintf(
+				"Error checking auditd: %s",
+				content,
+			),
+		}
+	}
+
+	if content == "active" {
+
+		return CISCheck{
+			Name:     "Auditd Running",
+			Status:   "PASS",
+			Evidence: "auditd service is active",
+		}
+	}
+
+	return CISCheck{
+		Name:     "Auditd Running",
+		Status:   "FAIL",
+		Evidence: "auditd service is inactive",
+	}
+}
 
 func main(){
 	hostname, _ := os.Hostname()
@@ -198,4 +222,22 @@ func main(){
 	check.Name, check.Status, check.Evidence,
 
 	)}
+
+	hostData:=HostData{
+		Hostname: hostname,
+		OSInfo: osInfo,
+		Packages: packages,
+		Checks: checks,
 	}
+	jsonData, err :=json.MarshalIndent(
+		hostData,
+		"",
+		"  ",
+	)
+	if err != nil {
+		fmt.Println("Error creating JSON:", err)
+		return
+	}
+	fmt.Println("\nJSON OUTPUT:")
+	fmt.Println(string(jsonData))
+}
