@@ -118,43 +118,40 @@ func getInstalledPackages() []Package {
 }
 
 
-
 func checkUFWStatus() CISCheck {
 
 	cmd := exec.Command(
-		"/usr/sbin/ufw",
-		"status",
+		"systemctl",
+		"is-active",
+		"ufw",
 	)
 
-	output, err := cmd.CombinedOutput()
-
-	content := strings.TrimSpace(string(output))
+	output, err := cmd.Output()
 
 	if err != nil {
 
 		return CISCheck{
-			Name:   "UFW Running",
-			Status: "FAIL",
-			Evidence: fmt.Sprintf(
-				"Error checking UFW: %s",
-				content,
-			),
+			Name:     "UFW Running",
+			Status:   "FAIL",
+			Evidence: "Could not check UFW service",
 		}
 	}
 
-	if strings.Contains(content, "Status: active") {
+	status := strings.TrimSpace(string(output))
+
+	if status == "active" {
 
 		return CISCheck{
 			Name:     "UFW Running",
 			Status:   "PASS",
-			Evidence: "UFW is active",
+			Evidence: "UFW service is active",
 		}
 	}
 
 	return CISCheck{
 		Name:     "UFW Running",
 		Status:   "FAIL",
-		Evidence: "UFW is inactive",
+		Evidence: "UFW service is inactive",
 	}
 }
 
