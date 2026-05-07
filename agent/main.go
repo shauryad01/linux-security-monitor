@@ -1,6 +1,9 @@
 package main
 
-import (
+import 
+(
+	"bytes"
+	"net/http"
 	"encoding/json"
 	"fmt"
 	"os"
@@ -191,6 +194,29 @@ func checkAuditdStatus() CISCheck {
 		Evidence: "auditd service is inactive",
 	}
 }
+
+
+func sendDataToBackend(jsonData []byte){
+	url:="http://ec2-54-175-136-96.compute-1.amazonaws.com:8000/ingest"
+
+	response, err := http.Post(
+	url,
+	"application/json",
+	bytes.NewBuffer(jsonData),
+	)
+
+	if err!=nil{
+		fmt.Println("Error sending data",err)
+		return
+	}
+
+	defer response.Body.Close()
+
+	fmt.Println(
+	"Data sent successfully, Status:", response.Status,
+	)
+}
+
 
 func main(){
 	hostname, _ := os.Hostname()
