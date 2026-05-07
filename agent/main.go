@@ -11,14 +11,26 @@ import
 	"strings"
 )
 
-func getOSInfo() string {
-	data, err:=os.ReadFile("/etc/os-release")
 
-	if err!=nil{
+func getOSInfo() string {
+
+	content, err := os.ReadFile("/etc/os-release")
+
+	if err != nil {
 		return "Unknown OS"
 	}
 
-	return string(data)
+	lines := strings.Split(string(content), "\n")
+
+	for _, line := range lines {
+
+		if strings.HasPrefix(line, "PRETTY_NAME=") {
+
+			return strings.Trim(line[13:], "\"")
+		}
+	}
+
+	return "Unknown OS"
 }
 
 type Package struct {

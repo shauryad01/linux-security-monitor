@@ -3,6 +3,17 @@ from typing import Dict, Any, List
 
 app = FastAPI()
 
+from fastapi.middleware.cors import CORSMiddleware
+
+app.add_middleware(
+    CORSMiddleware,
+    allow_origins=["*"],
+    allow_credentials=True,
+    allow_methods=["*"],
+    allow_headers=["*"],
+)
+
+
 hosts_data : List[Dict[str,Any]]=[]
 
 @app.get("/")
@@ -51,21 +62,22 @@ def get_packages():
                 })
     return all_packages
 
-
-
 @app.get("/checks")
 def get_checks():
-    all_checks=[]
+
+    all_checks = []
 
     for host in hosts_data:
-        hostname=host.get("Hostname")
 
-        for check in host.get("Checks",[]):
+        hostname = host.get("Hostname")
+
+        for check in host.get("Checks", []):
+
             all_checks.append({
-                "Hostname":hostname,
-                "Name":check.get("Name"),
-                "Version":check.get("Version"),
-                "Status":check.get("Status"),
-                })
-    return all_checks
+                "Hostname": hostname,
+                "Name": check.get("Name"),
+                "Status": check.get("Status"),
+                "Evidence": check.get("Evidence")
+            })
 
+    return all_checks
