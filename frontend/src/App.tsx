@@ -165,7 +165,7 @@ export default function App() {
 
         <tbody>
 
-          {packages.map((pkg, index) => (
+          {packages.slice(0,20).map((pkg, index) => (
 
             <tr key={index}>
 
